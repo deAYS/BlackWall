@@ -11,7 +11,7 @@ export const SECRET_RULES = [
   { id: 'secret.google', name: 'Google API key', re: /\bAIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/g },
   { id: 'secret.npm', name: 'npm token', re: /\bnpm_[A-Za-z0-9]{36}\b/g },
   { id: 'secret.api-key', name: 'sk- API key', re: /\bsk-[A-Za-z0-9_-]{32,300}/g, keep: mixed },
-  { id: 'secret.private-key', name: 'private key', re: /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/g },
+  { id: 'secret.private-key', name: 'private key', re: /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----/g },
 ]
 
 export function findSecrets(line) {
@@ -27,11 +27,11 @@ export function findSecrets(line) {
 
 // Shows the prefix that identifies the kind of token and nothing else.
 export function preview(value, ruleId) {
-  if (ruleId === 'secret.private-key') return 'key header'
+  if (ruleId === 'secret.private-key') return 'header'
   return `${value.slice(0, 4)}... (${value.length} chars)`
 }
 
-const PEM_BLOCK = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z]+ )*PRIVATE KEY-----|$)/g
+const PEM_BLOCK = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g
 
 export function redactSecrets(text) {
   let count = 0

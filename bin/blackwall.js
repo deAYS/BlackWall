@@ -2,10 +2,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { scan, scanText, readText } from '../src/scan.js'
-import { formatScan, formatJson, escape, clip, colors } from '../src/render.js'
+import { formatScan, formatJson, shown, colors } from '../src/render.js'
 import { maskText } from '../src/mask.js'
 import { checkCommand, checkEvent } from '../src/gate.js'
-import { redactSecrets } from '../src/secrets.js'
 import { runDemo } from '../src/demo.js'
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
@@ -97,8 +96,7 @@ async function runMask(opts) {
 }
 
 function blockMessage(hit) {
-  const subject = clip(escape(redactSecrets(hit.subject).text), 200)
-  return `blackwall blocked this call [${hit.rule}]: ${hit.reason}\n  ${subject}\n${STOP}\n`
+  return `blackwall blocked this call [${hit.rule}]: ${hit.reason}\n  ${shown(hit.subject, 200)}\n${STOP}\n`
 }
 
 async function runHook() {
@@ -108,7 +106,7 @@ async function runHook() {
   }
   let event
   try {
-    event = JSON.parse(await readStdin())
+    event = JSON.parse((await readStdin()).replace(/^\u{feff}/u, ''))
   } catch {
     process.stderr.write('blackwall could not parse the hook event, so it blocked the call. Check the hook setup.\n')
     return 2
@@ -119,8 +117,9 @@ async function runHook() {
   return 2
 }
 
-function runCheck(opts) {
-  const command = opts._.join(' ')
+// check takes the rest of the line as the command, flags included.
+function runCheck(args) {
+  const command = args.join(' ')
   if (!command) throw new UsageError('check needs a command, for example: blackwall check "git push -f"')
   const c = colors(Boolean(process.stdout.isTTY) && !process.env.NO_COLOR)
   const hit = checkCommand(command)
@@ -152,10 +151,10 @@ async function main() {
     }
   }
 
+  if (command === 'check') return runCheck(rest)
   const opts = parseArgs(rest)
   if (command === 'scan') return runScan(opts)
   if (command === 'mask') return runMask(opts)
-  if (command === 'check') return runCheck(opts)
   if (command === 'demo') {
     const tty = Boolean(process.stdout.isTTY)
     console.log(runDemo({ tty, color: tty && !process.env.NO_COLOR }))

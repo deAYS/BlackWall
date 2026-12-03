@@ -34,7 +34,7 @@ function maskLine(line, reveal) {
 }
 
 export function maskText(text, { reveal = false } = {}) {
-  const parts = text.split(/(\r\n|\r|\n)/)
+  const parts = text.replace(/^\u{feff}/u, '').split(/(\r\n|\r|\n)/)
   let removed = 0
   for (let i = 0; i < parts.length; i += 2) {
     const r = maskLine(parts[i], reveal)

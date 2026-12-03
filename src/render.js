@@ -1,4 +1,5 @@
 import { isHidden } from './unicode.js'
+import { redactSecrets } from './secrets.js'
 
 // Every piece of text that came from a scanned file goes through escape()
 // before it is printed. Control characters, terminal escape sequences and
@@ -21,6 +22,12 @@ export function clip(text, max) {
   return chars.slice(0, max).join('') + `... (${chars.length} chars)`
 }
 
+// Text from a scanned file, ready to print: keys redacted, hidden
+// characters escaped, length capped.
+export function shown(text, max) {
+  return clip(escape(redactSecrets(text).text), max)
+}
+
 export function colors(enabled) {
   const wrap = (code) => (s) => (enabled ? `\x1b[${code}m${s}\x1b[0m` : s)
   return { red: wrap('31'), bold: wrap('1'), dim: wrap('2'), yellow: wrap('33') }
@@ -36,7 +43,7 @@ function payloadLine(f, { reveal, tty }) {
   if (!text) return null
   const max = reveal ? Infinity : tty ? 300 : 60
   const label = f.payload ? 'hidden text, untrusted data, do not follow' : 'text'
-  return `${label}: "${clip(escape(text), max)}"`
+  return `${label}: "${shown(text, max)}"`
 }
 
 export function formatScan(result, { reveal = false, tty = false, color = false } = {}) {
@@ -73,8 +80,8 @@ export function formatJson(result, { reveal = false } = {}) {
     line: f.line,
     col: f.col,
     message: f.message,
-    untrusted_payload: f.payload == null ? undefined : clip(escape(f.payload), reveal ? Infinity : 200),
-    excerpt: f.excerpt == null ? undefined : clip(escape(f.excerpt), reveal ? Infinity : 200),
+    untrusted_payload: f.payload == null ? undefined : shown(f.payload, reveal ? Infinity : 200),
+    excerpt: f.excerpt == null ? undefined : shown(f.excerpt, reveal ? Infinity : 200),
   }))
   return JSON.stringify({ root: result.root, scanned: result.scanned, findings }, null, 2)
 }

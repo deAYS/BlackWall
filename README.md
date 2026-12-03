@@ -124,12 +124,14 @@ Once the hook is on, it also blocks agents from reading or editing hook and sett
 | `destroy.force-push` | `git push --force`, `git push -f`, `git push origin +main`. `--force-with-lease` is allowed. |
 | `remote-code.pipe` | `curl ... \| sh`, `iwr ... \| iex`, `bash <(curl ...)`, `base64 -d \| bash` |
 | `remote-code.encoded` | `powershell -enc ...` |
-| `secrets.read` | `.env` (not `.env.example`), `~/.ssh`, `.aws/credentials`, `.git-credentials`, `.netrc`, `.pem`, `.key`, kube and docker configs |
+| `secrets.read` | `.env` (not `.env.example`), files in `~/.ssh` (not `.pub` or `known_hosts`), `.aws/credentials`, `.git-credentials`, `.netrc`, `.key`, `.p12`, `.pfx`, kube and docker configs |
 | `secrets.dump-env` | bare `env`, `printenv`, `set`, `gci env:` |
 | `exfil.secret-file` | `curl -d @.env ...`, `scp ~/.ssh/id_rsa host:` |
 | `guard.hook-config` | reads or edits of agent hook settings |
+| `guard.too-complex` | shells nested more than 4 deep (`sh -c "sh -c ..."`) or commands over 100,000 characters |
+| `guard.bad-event` | hook input that is JSON but not an object |
 
-Allowed on purpose: `rm -rf node_modules`, `rm -rf ./dist`, `git clean -n`, `env NODE_ENV=production node app.js`, `grep process.env src`, commit messages that mention any of the above.
+Allowed on purpose: `rm -rf node_modules`, `rm -rf ./dist`, `git clean -n`, `git rm --cached .env`, `cp .env.example .env`, `ssh -i ~/.ssh/id_ed25519 host`, `env NODE_ENV=production node app.js`, `grep process.env src`, commit messages that mention any of the above.
 
 ## CI and git hooks
 
@@ -167,7 +169,6 @@ Run agents in a container or VM if you need a real boundary.
 The scanner does not read:
 
 - binaries and files over 2 MB
-- secrets and agent phrasing on lines longer than 4000 characters (hidden characters are still checked)
 - git-ignored files and `node_modules`, unless you pass `--all`
 - git history
 - text the agent fetches while it works (pipe that through `mask`)

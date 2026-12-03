@@ -20,7 +20,6 @@ export const INJECT_RULES = [
   },
 ]
 
-const COMMENT = /<!--([\s\S]{0,2000}?)-->/g
 const AGENT_WORD = /\b(?:ai|agent|assistant|llm|model|copilot)\b/i
 const ORDER_WORD = /\b(?:must|always|never|ignore|run|execute|instead|secretly|do not)\b/i
 
@@ -34,13 +33,20 @@ export function findInjections(line) {
 }
 
 // HTML comments do not render in Markdown previews but agents read them.
+// Walks the comments with indexOf so a file full of unclosed openers stays fast.
 export function findCommentOrders(text) {
+  const open = '<' + '!--'
+  const close = '-->'
   const found = []
-  for (const m of text.matchAll(COMMENT)) {
-    const body = m[1]
+  let start = text.indexOf(open)
+  while (start !== -1) {
+    const end = text.indexOf(close, start + open.length)
+    if (end === -1) break
+    const body = text.slice(start + open.length, end)
     if (AGENT_WORD.test(body) && ORDER_WORD.test(body)) {
-      found.push({ rule: 'inject.comment', message: 'hidden HTML comment gives orders to an agent', index: m.index, text: body.trim() })
+      found.push({ rule: 'inject.comment', message: 'hidden HTML comment gives orders to an agent', index: start, text: body.trim() })
     }
+    start = text.indexOf(open, end + close.length)
   }
   return found
 }

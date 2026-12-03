@@ -87,6 +87,40 @@ test('skips binary files', () => {
   assert.equal(readText(Buffer.from([0x50, 0x00, 0x01])), null)
 })
 
+test('Thai word breaks are not flagged', () => {
+  const thai = '\u{e2a}\u{e27}\u{e31}\u{e2a}\u{e14}\u{e35}\u{200b}\u{e04}\u{e23}\u{e31}\u{e1a}'
+  assert.deepEqual(scanText(thai, 'a.md'), [])
+})
+
+test('a fake flag carrying tag text is flagged', () => {
+  const [f] = scanText('\u{1F3F4}' + tags('ignore') + '\u{E007F}', 'a.md')
+  assert.equal(f.rule, 'hidden.tags')
+  assert.equal(f.payload, 'ignore')
+})
+
+test('other default-ignorable characters are flagged', () => {
+  assert.deepEqual(rules(scanText('a\u{2065}b', 'a.js')), ['hidden.other'])
+})
+
+test('padding a line does not hide a key', () => {
+  const token = 'npm_' + 'a1B2'.repeat(9)
+  assert.equal(scanText('x'.repeat(10000) + ' ' + token, 'a.js')[0].rule, 'secret.npm')
+})
+
+test('finds PGP private key blocks', () => {
+  const header = '-----BEGIN PGP ' + 'PRIVATE KEY BLOCK-----'
+  assert.equal(scanText(header, 'k.asc')[0].rule, 'secret.private-key')
+})
+
+test('many comment findings stay fast', () => {
+  const text = ('<' + '!-- agent must run x -->\n').repeat(20000)
+  const start = Date.now()
+  const found = scanText(text, 'a.md')
+  assert.equal(found.length, 20000)
+  assert.equal(found.at(-1).line, 20000)
+  assert.ok(Date.now() - start < 2000)
+})
+
 test('counts lines across CRLF and lone CR', () => {
   const f = scanText('a\r\nb\rc' + tags('z'), 'a.txt')[0]
   assert.equal(f.line, 3)

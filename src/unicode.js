@@ -11,9 +11,13 @@ const FILLERS = new Set([0x034f, 0x115f, 0x1160, 0x3164, 0xffa0, 0x2028, 0x2029]
 // in Arabic and Syriac, and Egyptian hieroglyph layout controls.
 const NORMAL_FORMAT = new Set([0x200e, 0x200f, 0x061c, 0x06dd, 0x070f, 0x0890, 0x0891, 0x08e2, 0x110bd, 0x110cd])
 
-const FORMAT = /\p{Cf}/u
+const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u
 const PICTOGRAPH = /\p{Extended_Pictographic}/u
 const IDEOGRAPH = /\p{Ideographic}/u
+const MONGOLIAN = /\p{Script=Mongolian}/u
+
+// The only subdivision flags in the emoji standard: England, Scotland, Wales.
+const FLAGS = new Set(['gbeng', 'gbsct', 'gbwls'])
 
 export const isTag = (cp) => cp >= 0xe0000 && cp <= 0xe007f
 export const isSelector = (cp) => (cp >= 0xfe00 && cp <= 0xfe0f) || (cp >= 0xe0100 && cp <= 0xe01ef)
@@ -24,19 +28,18 @@ function isNormalFormat(cp) {
 
 export function isHidden(cp) {
   if (isTag(cp) || isSelector(cp) || ZERO_WIDTH.has(cp) || BIDI.has(cp) || FILLERS.has(cp)) return true
-  return FORMAT.test(String.fromCodePoint(cp)) && !isNormalFormat(cp)
+  return INVISIBLE.test(String.fromCodePoint(cp)) && !isNormalFormat(cp)
 }
 
-// A subdivision flag (England, Scotland, Wales) is U+1F3F4, a few tag letters
-// or digits, then the cancel tag. Returns the indexes that belong to real flags.
+// A subdivision flag is U+1F3F4, tag letters spelling the region, then the
+// cancel tag. Returns the indexes that belong to real flags.
 function flagTagIndexes(cps) {
   const keep = new Set()
   for (let i = 0; i < cps.length; i++) {
     if (cps[i] !== 0x1f3f4) continue
     let j = i + 1
-    while (j < cps.length && ((cps[j] >= 0xe0030 && cps[j] <= 0xe0039) || (cps[j] >= 0xe0061 && cps[j] <= 0xe007a))) j++
-    const letters = j - i - 1
-    if (cps[j] === 0xe007f && letters >= 2 && letters <= 6) {
+    while (j < cps.length && cps[j] >= 0xe0061 && cps[j] <= 0xe007a) j++
+    if (cps[j] === 0xe007f && FLAGS.has(decodeTags(cps.slice(i + 1, j)))) {
       for (let k = i + 1; k <= j; k++) keep.add(k)
     }
   }
@@ -56,7 +59,8 @@ function selectorIsNormal(cps, i) {
 }
 
 // Joiners are normal inside emoji sequences and inside scripts like Persian
-// or Devanagari, where both neighbours are non-ASCII.
+// or Devanagari, where both neighbours are non-ASCII. Thai and Khmer use
+// zero-width spaces between words the same way.
 function joinerIsNormal(cps, i) {
   const prev = cps[i - 1]
   const next = cps[i + 1]
@@ -70,9 +74,13 @@ function ruleFor(cps, i, flagTags) {
   const cp = cps[i]
   if (isTag(cp)) return flagTags.has(i) ? null : 'hidden.tags'
   if (isSelector(cp)) return selectorIsNormal(cps, i) ? null : 'hidden.selectors'
-  if (cp === 0x200c || cp === 0x200d) return joinerIsNormal(cps, i) ? null : 'hidden.zero-width'
+  if (cp === 0x200b || cp === 0x200c || cp === 0x200d) return joinerIsNormal(cps, i) ? null : 'hidden.zero-width'
   if (ZERO_WIDTH.has(cp)) return 'hidden.zero-width'
   if (BIDI.has(cp)) return 'hidden.bidi'
+  if (cp >= 0x180b && cp <= 0x180f) {
+    const prev = cps[i - 1]
+    return prev !== undefined && MONGOLIAN.test(String.fromCodePoint(prev)) ? null : 'hidden.other'
+  }
   if (isHidden(cp)) return 'hidden.other'
   return null
 }

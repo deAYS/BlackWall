@@ -59,6 +59,28 @@ test('scan shortens payloads when the reader is not a terminal', () => {
   }
 })
 
+test('hook accepts a leading byte order mark', () => {
+  assert.equal(run(['hook'], '\u{feff}' + JSON.stringify({ command: 'npm test' })).status, 0)
+})
+
+test('check passes flags through as part of the command', () => {
+  const r = run(['check', 'git', 'push', '--force-with-lease'])
+  assert.equal(r.status, 0)
+  assert.equal(run(['check', 'git', 'push', '--force']).status, 2)
+})
+
+test('scan output redacts keys inside excerpts', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-test-'))
+  try {
+    const token = 'ghp_' + 'aB3'.repeat(12)
+    fs.writeFileSync(path.join(dir, 'a.js'), `const k = "${token}" // \u{202e}\n`)
+    const r = run(['scan', dir, '--json'])
+    assert.ok(!r.stdout.includes(token))
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('scan rejects unknown options with exit 2', () => {
   assert.equal(run(['scan', '--nope']).status, 2)
 })

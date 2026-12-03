@@ -6,7 +6,6 @@ import { findSecrets, preview } from './secrets.js'
 import { findInjections, findCommentOrders } from './inject.js'
 
 const MAX_FILE = 2 * 1024 * 1024
-const LONG_LINE = 4000
 const PROSE = /\.(md|markdown|mdx|txt|rst|adoc|html?)$/i
 
 // Files written for agents. Findings here matter most, so they sort first.
@@ -77,14 +76,22 @@ function hiddenSeverity(rule, count, file) {
   return 'warn'
 }
 
-function lineOf(text, index) {
+// Turns string offsets into line and column. Offsets must come in increasing
+// order, so the text is read once no matter how many findings there are.
+function lineCounter(text) {
+  const breaks = /\r\n|\r|\n/g
   let line = 1
-  let last = 0
-  for (const m of text.slice(0, index).matchAll(/\r\n|\r|\n/g)) {
-    line++
-    last = m.index + m[0].length
+  let lineStart = 0
+  return (index) => {
+    breaks.lastIndex = lineStart
+    let m
+    while ((m = breaks.exec(text)) && m.index < index) {
+      line++
+      lineStart = m.index + m[0].length
+      breaks.lastIndex = lineStart
+    }
+    return { line, col: index - lineStart + 1 }
   }
-  return { line, col: index - last + 1 }
 }
 
 export function scanText(text, file) {
@@ -109,8 +116,6 @@ export function scanText(text, file) {
       })
     }
 
-    if (lineText.length > LONG_LINE) return
-
     for (const s of findSecrets(lineText)) {
       findings.push({ rule: s.rule, severity: 'high', file, line, col: s.index + 1, message: `${s.name} ${preview(s.value, s.rule)}` })
     }
@@ -120,8 +125,9 @@ export function scanText(text, file) {
   })
 
   if (text.includes('<!--')) {
+    const lineOf = lineCounter(text)
     for (const c of findCommentOrders(text)) {
-      const { line, col } = lineOf(text, c.index)
+      const { line, col } = lineOf(c.index)
       findings.push({ rule: c.rule, severity: 'warn', file, line, col, message: c.message, excerpt: c.text })
     }
   }
@@ -140,15 +146,15 @@ export function scan(root, { all = false, ignore = [] } = {}) {
   for (const file of listFiles(root, { all })) {
     if (isIgnored(file, ignorePaths)) continue
     const full = path.join(root, file)
-    let stat
+    // Files that vanish or are locked while the scan runs are skipped.
+    let text
     try {
-      stat = fs.lstatSync(full)
+      const stat = fs.lstatSync(full)
+      if (!stat.isFile() || stat.size > MAX_FILE) continue
+      text = readText(fs.readFileSync(full))
     } catch {
       continue
     }
-    if (!stat.isFile() || stat.size > MAX_FILE) continue
-
-    const text = readText(fs.readFileSync(full))
     if (text === null) continue
     scanned++
     findings.push(...scanText(text, file))
