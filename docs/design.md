@@ -63,5 +63,5 @@ Egress (hook, check): rule groups `destroy`, `remote-code`, `secrets` and `exfil
 
 ## Exit codes
 
-- `scan`: 0 nothing high, 1 high findings, 3 error.
+- `scan`: 0 nothing high, 1 high findings, 2 bad usage, 3 error.
 - `hook`: 0 allow, 2 block. Malformed input and internal errors also block, with a message saying so.
