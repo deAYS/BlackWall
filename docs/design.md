@@ -56,7 +56,7 @@ Ingress (scan, mask):
 - `hidden.selectors`: runs of two or more variation selectors, decoded as bytes. A single selector after a character is normal and skipped.
 - `hidden.zero-width`: runs of three or more zero-width characters.
 - `hidden.bidi`: bidi override, embedding and isolate controls (Trojan Source).
-- `inject.*`: phrasing aimed at agents, such as "ignore previous instructions". Warning only.
+- `inject.*`: phrasing aimed at agents, such as telling the agent to drop its earlier instructions or to hide something from the user. Warning only.
 - `secret.*`: a small set of high-confidence token formats. Output shows a masked form only.
 
 Egress (hook, check): rule groups `destroy`, `remote-code`, `secrets` and `exfil`, over a normalized command string and over file paths in the event.
