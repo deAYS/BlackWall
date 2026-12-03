@@ -210,7 +210,7 @@ export function checkCommand(command) {
 }
 
 const PATH_FIELDS = ['file_path', 'path', 'notebook_path', 'filePath']
-const COMMAND_FIELDS = ['command', 'cmd']
+const COMMAND_FIELDS = ['command', 'cmd', 'commandLine', 'script']
 
 // Pulls the command and file paths out of a pre-tool-use event. Different
 // agents nest them differently, so look at the top level and under

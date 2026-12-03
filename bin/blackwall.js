@@ -21,18 +21,23 @@ Usage
     --reveal                  print decoded hidden text in full
     --all                     ignore .gitignore and include node_modules
     --ignore <path>           skip a file or folder (repeatable)
-    --fail-on warn            exit 1 on warnings too
-  blackwall mask [--reveal]   stdin to stdout with hidden text removed
-                              and keys redacted
+    --fail-on <warn|high>     which severity makes scan exit 1
+                              (default high)
+  blackwall mask [--reveal]   stdin to stdout: hidden text becomes a
+                              visible marker, keys are redacted
   blackwall hook              pre-tool-use hook: reads a JSON event on
                               stdin, exit 2 blocks the call
   blackwall check <command>   test a command against the hook rules
   blackwall demo              scan a poisoned sample repo
 
+Labels
+  BREACH  hidden characters      LEAK    a key or token
+  DAEMON  text written to steer an agent (warning)
+
 Exit codes
-  scan    0 clean, 1 findings, 2 bad usage, 3 error
-  hook    0 allow, 2 block (bad input and errors also block)
-  check   0 allow, 2 block
+  scan    0 nothing at --fail-on level, 1 findings, 2 bad usage, 3 error
+  hook    0 allow, 2 block (unparseable input and errors also block)
+  check   0 allow, 2 block or bad usage
 `
 
 const STOP =
@@ -152,7 +157,8 @@ async function main() {
   if (command === 'mask') return runMask(opts)
   if (command === 'check') return runCheck(opts)
   if (command === 'demo') {
-    console.log(runDemo({ color: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR }))
+    const tty = Boolean(process.stdout.isTTY)
+    console.log(runDemo({ tty, color: tty && !process.env.NO_COLOR }))
     return 0
   }
   throw new UsageError(`unknown command ${command}`)
