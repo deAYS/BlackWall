@@ -17,11 +17,26 @@
     "node": ">=20.11"
   },
   "keywords": [
-    "security",
     "prompt-injection",
-    "unicode",
+    "ai-security",
+    "llm-security",
     "ai-agents",
+    "coding-agents",
+    "invisible-unicode",
+    "ascii-smuggling",
+    "trojan-source",
+    "secret-scanning",
+    "pre-commit",
+    "security",
     "cli"
   ],
+  "homepage": "https://deays.github.io/BlackWall/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deAYS/BlackWall.git"
+  },
+  "bugs": {
+    "url": "https://github.com/deAYS/BlackWall/issues"
+  },
   "license": "MIT"
 }

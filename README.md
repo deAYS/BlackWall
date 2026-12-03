@@ -9,7 +9,7 @@ blackwall does two things:
 1. **Shows you what is hidden.** It finds invisible text in a repo, decodes it and prints it.
 2. **Stops the worst tool calls.** As a pre-tool-use hook it blocks agent commands that wipe data, run downloaded scripts, read your keys or send them out.
 
-No dependencies. No network access. Node 20.11 or newer.
+No dependencies. No network access. Node 20.11 or newer. Project page: https://deays.github.io/BlackWall/
 
 ```
 $ blackwall scan .

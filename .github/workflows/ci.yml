@@ -21,3 +21,4 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm test
       - run: node bin/blackwall.js scan .
+      - run: node bin/blackwall.js scan docs --fail-on warn
